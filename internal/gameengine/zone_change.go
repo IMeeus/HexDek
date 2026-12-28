@@ -791,6 +791,7 @@ func fireZoneChangeTriggers(gs *GameState, perm *Permanent, card *Card, fromZone
 	if perm != nil && fromZone == "battlefield" && toZone != "battlefield" {
 		RevertTransformedDFCToFrontFace(gs, perm)
 		revertModalMergedAST(perm.Card) // #1305
+		revertBorrowedActivated(perm)
 	}
 }
 
