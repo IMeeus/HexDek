@@ -450,6 +450,10 @@ PER_CARD_HANDLERS: dict[str, callable] = {}
 # disguise_cost / manifest_token / face_down_copy_effect Static.
 POST_PARSE_HOOKS: list[callable] = []
 
+# Names currently being parsed by the grammar with their per-card handler
+# bypassed (see _parse_card_inner: stub handlers that yield to the grammar).
+_GRAMMAR_ONLY: set[str] = set()
+
 
 def load_extensions() -> None:
     """Import every module under scripts/extensions/ and merge its registries."""
@@ -3071,7 +3075,30 @@ def _parse_card_inner(card: dict) -> CardAST:
     # here are "Doomsday-class snowflakes" whose text defies general grammar;
     # the handler emits a hand-crafted AST so downstream runtime can use a
     # card-specific resolver.
-    handler = PER_CARD_HANDLERS.get(name)
+    handler = None if name in _GRAMMAR_ONLY else PER_CARD_HANDLERS.get(name)
+    # A stub handler that yields to the grammar (long_tail_handlers.py)
+    # only wins when the grammar still cannot parse the card cleanly.
+    # Otherwise the grammar's abilities are exported with the stub's
+    # placeholders appended as "<yield:...>" markers; astload
+    # (long_tail_yield.go) keeps either the markers or the grammar.
+    if handler is not None and getattr(handler, "yields_to_grammar", False):
+        _GRAMMAR_ONLY.add(name)
+        try:
+            grammar = _parse_card_inner(card)
+        finally:
+            _GRAMMAR_ONLY.discard(name)
+        if grammar.abilities and not grammar.parse_errors:
+            try:
+                stub = handler(card)
+            except Exception as e:
+                print(f"  ⚠ per-card handler for {name!r} raised: {e}", file=sys.stderr)
+                stub = None
+            markers = tuple(
+                dataclasses.replace(a, raw="<yield:" + a.raw[1:])
+                for a in (stub.abilities if stub is not None else ())
+                if (getattr(a, "raw", "") or "").startswith("<")
+            )
+            return dataclasses.replace(grammar, abilities=grammar.abilities + markers)
     if handler is not None:
         try:
             ast = handler(card)
