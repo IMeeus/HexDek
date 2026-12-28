@@ -468,6 +468,11 @@ type GameState struct {
 	// Token copies of permanents made this turn (runaway_budget.go).
 	copyTokenTurn int
 	copyTokens    int
+
+	// leaveGroupDepth / leaveGroupLeft track an open simultaneous
+	// leave-the-battlefield event (creature_death_instruction.go, CR 603.10a).
+	leaveGroupDepth int
+	leaveGroupLeft  []*Permanent
 	layerOrderEpoch   uint64
 	layerOrderCacheID uint64
 
@@ -3191,6 +3196,7 @@ func (gs *GameState) removePermanent(p *Permanent) bool {
 		for i, q := range bf {
 			if q == p {
 				rememberEvolveDeparture(gs, p)
+				noteLeaveGroupDeparture(gs, p)
 				gs.Seats[p.Controller].Battlefield = append(bf[:i], bf[i+1:]...)
 				ceaseIfToken()
 				return true
@@ -3216,6 +3222,7 @@ func (gs *GameState) removePermanent(p *Permanent) bool {
 		for i, q := range s.Battlefield {
 			if q == p {
 				rememberEvolveDeparture(gs, p)
+				noteLeaveGroupDeparture(gs, p)
 				s.Battlefield = append(s.Battlefield[:i], s.Battlefield[i+1:]...)
 				ceaseIfToken()
 				return true
