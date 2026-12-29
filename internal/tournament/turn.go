@@ -1345,6 +1345,7 @@ func tapAllManaSources(gs *gameengine.GameState, seat *gameengine.Seat) {
 	if gs.Active == seat.Idx && gs.Phase == "main" {
 		reserve = reservedCyclingLand(gs, seat)
 	}
+	held := manaForCombat(gs, seat)
 	// Pass 1: Tap lands. Filter lands wait for the last pass (#1280):
 	// their filter is paid from mana the other sources make. Lands that
 	// make fewer colours tap first (tape r17), so a dual land chooses the
@@ -1363,7 +1364,7 @@ func tapAllManaSources(gs *gameengine.GameState, seat *gameengine.Seat) {
 		if p == nil || !p.IsLand() || p.Tapped {
 			continue
 		}
-		if p == reserve {
+		if p == reserve || held[p] {
 			continue
 		}
 		if gameengine.IsFilterLand(p.Card) && !gameengine.LandManaOverridden(gs, p) {
@@ -1402,7 +1403,7 @@ func tapAllManaSources(gs *gameengine.GameState, seat *gameengine.Seat) {
 		if !gameengine.IsArtifactOnly(p) {
 			continue
 		}
-		if gameengine.ArtifactHasDestructiveCost(p) {
+		if held[p] || gameengine.ArtifactHasDestructiveCost(p) {
 			continue
 		}
 		gameengine.SpeculativeManaTap(gs, seat, p, func() bool {

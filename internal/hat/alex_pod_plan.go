@@ -20,6 +20,9 @@ type DeckPlan interface {
 	// FirstActivation is an ability to pay for before anything else in the
 	// main phase, or nil.
 	FirstActivation(gs *pgs, seat int) *gameengine.Activation
+	// ManaForCombat is how much mana to keep out of the first main phase. What
+	// combat doesn't use is there for the second.
+	ManaForCombat(gs *pgs, seat int) int
 	// CombatStep may cast instants; it runs as each combat step gives priority.
 	CombatStep(h *YggdrasilHat, gs *pgs, seat int)
 	// Unblocked lists attackers this seat deliberately lets through.
@@ -44,6 +47,7 @@ func (NoPlan) HoldCard(*pgs, int, *gameengine.Card) bool                { return
 func (NoPlan) FirstCard(*pgs, int, []*gameengine.Card) *gameengine.Card { return nil }
 func (NoPlan) HoldAbility(*pgs, int, gameengine.Activation) bool        { return false }
 func (NoPlan) FirstActivation(*pgs, int) *gameengine.Activation         { return nil }
+func (NoPlan) ManaForCombat(*pgs, int) int                              { return 0 }
 func (NoPlan) CombatStep(*YggdrasilHat, *pgs, int)                      {}
 func (NoPlan) Unblocked(*pgs, *pperm) bool                              { return false }
 func (NoPlan) AbilityTarget(*pgs, int, *pperm, []*pperm) *pperm         { return nil }
@@ -53,6 +57,8 @@ func PlanFor(commander string) DeckPlan {
 	switch commander {
 	case "Nelly Borca, Impulsive Accuser":
 		return &nellyPlan{}
+	case terraName:
+		return &terraPlan{}
 	}
 	return nil
 }
@@ -127,6 +133,14 @@ func (h *YggdrasilHat) FirstActivation(gs *pgs, seat int) *gameengine.Activation
 		return nil
 	}
 	return h.Plan.FirstActivation(gs, seat)
+}
+
+// ManaForCombat is the mana the plan keeps out of the first main phase.
+func (h *YggdrasilHat) ManaForCombat(gs *pgs, seat int) int {
+	if h.Plan == nil {
+		return 0
+	}
+	return h.Plan.ManaForCombat(gs, seat)
 }
 
 func (h *YggdrasilHat) planCastable(gs *pgs, seat int, cards []*gameengine.Card) []*gameengine.Card {

@@ -10,6 +10,10 @@ import (
 // completely. Preserve the existing funding path for other casting modes and
 // mana sources which have their own activation requirements.
 func canPlanMainPhaseLandCasts(gs *gameengine.GameState, seat *gameengine.Seat) bool {
+	// The land planner can hold back one land only.
+	if len(manaForCombat(gs, seat)) > 0 {
+		return false
+	}
 	if gs.CommanderFormat && len(seat.CommandZone) != 0 {
 		return false
 	}
