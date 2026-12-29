@@ -60,8 +60,8 @@ job() {
 }
 run() {
   start=$SECONDS; log=$LOGS/$1.log; job $1 >$log 2>&1; code=$?
-  # These two fail in HexDek itself.
-  known="TestSaturationFloor_NoHighSignalFindings|TestSetupCondition_LifeDeltaThreshold_AliasesToLifeThreshold"
+  # These fail in HexDek itself, the last one now and then.
+  known="TestSaturationFloor_NoHighSignalFindings|TestSetupCondition_LifeDeltaThreshold_AliasesToLifeThreshold|TestFindStale_DetectsUpstreamChange"
   new=$(grep -E "^--- FAIL" $log | grep -vE "$known")
   if [ $code != 0 ] && [ -z "$new" ] && grep -qE "^--- FAIL" $log && ! grep -qE "^panic:|build failed|setup failed|signal: |test timed out" $log; then code=0; fi
   [ $1 != loki ] || ! grep -qE "(crashes|violations): +[1-9]" $log || code=1

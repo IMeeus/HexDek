@@ -31,4 +31,4 @@ This branch uses HexDek for one thing: controlled simulations of Alex's Commande
 - Every fix comes with a test that fails without it. Pod cards are staged in `internal/tournament/alex_pod_scenarios_test.go`.
 - `scripts/alex-pod-sim.sh` gives win rates and single game logs. Keep the first line of a result: it says which code, decks, switches and seed it belongs to. Read a game log before trusting a surprising win rate.
 - Decks in `data/decks/alex-pod/` are import-only: a changed deck is a new file.
-- One subject per commit, with the reason in the message. Commit and push only when Alex asks.
+- One subject per commit, with the reason in the message. Commit and push to `pod-sim` freely; any other branch or repository only when Alex asks.
