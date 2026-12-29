@@ -1394,7 +1394,7 @@ func applyDamage(gs *GameState, src *Permanent, t Target, amount int) (dealt int
 		firePlayerDealtDamageTriggers(gs, src, t.Seat, modified, false)
 		fireNoncombatDealerTriggers(gs, src, modified, "player", t.Seat, nil)
 	case TargetKindPermanent:
-		if t.Permanent == nil {
+		if t.Permanent == nil || t.Permanent.PhasedOut {
 			return
 		}
 		modified, cancelled := FireDamageEvent(gs, src, t.Permanent.Controller, t.Permanent, amount)
