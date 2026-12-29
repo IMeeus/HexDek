@@ -1,0 +1,41 @@
+# code=2d706880 decks=cloud,elementals,nelly-borca,sauron,terra,teval table-rules=1 deck-plans=1 seed=7 games-per-table=500
+
+=== TOURNAMENT RESULTS (7500 games) ===
+
+WINRATE RANKINGS:
+  1. Mass of Mysteries                         42.7%  (2136/5000)
+  2. Nelly Borca, Impulsive Accuser            40.6%  (2031/5000)
+  3. Teval, the Balanced Scale                 26.5%  (1326/5000)
+  4. Cloud, Ex-SOLDIER                         14.9%  (745/5000)
+  5. Terra, Herald of Hope                     14.0%  (699/5000)
+  6. Sauron, Lord of the Rings                 10.8%  (542/5000)
+     (draws)                                    0.3%  (21/7500)
+
+AVG TURN TO WIN:
+  Mass of Mysteries:                       turn 44.1
+  Nelly Borca, Impulsive Accuser:          turn 45.3
+  Teval, the Balanced Scale:               turn 44.7
+  Cloud, Ex-SOLDIER:                       turn 49.2
+  Terra, Herald of Hope:                   turn 43.8
+  Sauron, Lord of the Rings:               turn 47.0
+
+GAME LENGTH DISTRIBUTION:
+  Turns 1-5:         0% of games (0)
+  Turns 6-10:        0% of games (0)
+  Turns 11-20:       0% of games (0)
+  Turns 21+:       100% of games (7500)
+
+TRUESKILL RATINGS:
+  1. Nelly Borca, Impulsive Accuser           μ=28.6  σ=0.5  conservative=27.1  (5000 games)
+  2. Mass of Mysteries                        μ=27.5  σ=0.5  conservative=26.1  (5000 games)
+  3. Teval, the Balanced Scale                μ=24.2  σ=0.5  conservative=22.8  (5000 games)
+  4. Cloud, Ex-SOLDIER                        μ=23.2  σ=0.5  conservative=21.8  (5000 games)
+  5. Sauron, Lord of the Rings                μ=23.0  σ=0.5  conservative=21.5  (5000 games)
+  6. Terra, Herald of Hope                    μ=22.8  σ=0.5  conservative=21.4  (5000 games)
+
+Duration: 3m8.255s  |  Throughput: 39.8 games/sec  |  Crashes: 0  |  Concessions: 0  |  Avg turns: 45.2
+
+SELF-TRIGGER-COUNTER fires: 0
+
+Report written to /tmp/alex-pod/report.md
+
