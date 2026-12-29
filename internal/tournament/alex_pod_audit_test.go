@@ -22,7 +22,7 @@ func TestPodAudit(t *testing.T) {
 		t.Skip("manual tool")
 	}
 	corpus, meta := loadCorpus(t)
-	paths, _ := filepath.Glob("../../data/decks/pod/*.txt")
+	paths, _ := filepath.Glob("../../data/decks/alex-pod/*.txt")
 	sort.Strings(paths)
 	var mu sync.Mutex
 	count := map[string]int{}

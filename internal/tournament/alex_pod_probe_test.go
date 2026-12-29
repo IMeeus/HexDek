@@ -12,8 +12,8 @@ import (
 	"github.com/hexdek/hexdek/internal/hat"
 )
 
-// pod_probe_test.go stages single real cards in a four-player game. The
-// helpers are shared with pod_cards_test.go; TestPodProbe is a manual tool
+// alex_pod_probe_test.go stages single real cards in a four-player game. The
+// helpers are shared with alex_pod_cards_test.go; TestPodProbe is a manual tool
 // (POD_PROBE=<file with card names>) that prints what each card changes.
 
 func podCard(t testing.TB, name string, owner int) *gameengine.Card {
