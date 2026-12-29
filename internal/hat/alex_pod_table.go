@@ -7,17 +7,21 @@ import (
 
 // TableRules are the house rules of Alex's Commander pod, followed by every
 // seat that has them. HexDek's AI still judges which creatures attack; the
-// rules only limit whom they attack. A nil *TableRules is the default AI.
+// rules only limit whom they attack and which opening hands are kept. A nil
+// *TableRules is the default AI.
 //
 //   - Nobody is knocked out by attacks before round NoKnockoutBefore, unless
 //     that wins the whole game on the spot. A goaded creature has to attack,
 //     so it may still do it.
 //   - Without a big threat, attack the player with the most life.
+//   - Mulligan until the hand has KeepLands lands, then keep it, whatever the
+//     other cards are. Mulligans cost what they always cost.
 type TableRules struct {
 	NoKnockoutBefore int
+	KeepLands        int
 }
 
-func PodTableRules() *TableRules { return &TableRules{NoKnockoutBefore: 8} }
+func PodTableRules() *TableRules { return &TableRules{NoKnockoutBefore: 8, KeepLands: 3} }
 
 // podRound is how many turns the players have had, this one included.
 func podRound(gs *pgs) int { return gs.Flags["table_round"] }

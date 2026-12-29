@@ -4428,6 +4428,10 @@ func (h *YggdrasilHat) ChooseMulligan(gs *gameengine.GameState, seatIdx int, han
 		}
 	}
 
+	if h.Table != nil {
+		return landCount < h.Table.KeepLands
+	}
+
 	// Deterministic floor. Going below four cards loses more than any
 	// hand shape gains, so keep any four; at five, only a hand with no
 	// land at all is worth trading for four.
@@ -10352,8 +10356,11 @@ func (h *YggdrasilHat) ChooseBottomCards(gs *gameengine.GameState, seatIdx int, 
 	// keeping at least 2 lands materially changes the keep value;
 	// when the original hand already has <2 lands the floor is moot
 	// (we don't have the supply to honor it).
-	if landsInHand >= 2 {
-		const landFloor = 2
+	landFloor := 2
+	if h.Table != nil {
+		landFloor = h.Table.KeepLands
+	}
+	if landsInHand >= landFloor {
 		// Iteratively pull lands out of the bottom slice until either
 		// (a) bottoming the chosen `count` leaves landFloor lands in
 		// hand, or (b) there's no more non-land in the keep pile to

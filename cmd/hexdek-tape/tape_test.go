@@ -247,7 +247,8 @@ func TestRecordGame_PodOptionsAreOptIn(t *testing.T) {
 		}
 		return buf.String()
 	}
-	frames := func(s string) string { return s[strings.Index(s, "== TURN 0"):] }
+	// Without a mulligan the tape starts at turn 1.
+	frames := func(s string) string { return s[strings.Index(s, "== TURN "):] }
 
 	def, rules, plans := record(false, false), record(true, false), record(false, true)
 	if strings.Contains(def, "table rules") || strings.Contains(def, "deck plan") {

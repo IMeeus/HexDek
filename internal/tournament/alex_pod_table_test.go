@@ -335,3 +335,35 @@ func TestTableRulesWithoutPlan(t *testing.T) {
 		t.Errorf("life %v, want seat 1 spared and the healthy players hit", lives(gs))
 	}
 }
+
+// Three lands are kept whatever else is in the hand, fewer never are, and the
+// cards put back for a mulligan leave three lands in hand.
+func TestTableMulligan(t *testing.T) {
+	expensive := []string{"Sun Titan", "Inferno Titan", "Sun Titan", "Inferno Titan", "Sun Titan", "Inferno Titan", "Sun Titan"}
+	for _, owed := range []int{0, 2, 4} {
+		for n := 0; n <= 7; n++ {
+			gs := tableGame(t, 0)
+			for i := 0; i < n; i++ {
+				give(t, gs, 1, "Mountain")
+			}
+			give(t, gs, 1, expensive[n:]...)
+			s := gs.Seats[1]
+			s.MulliganBottomPending = owed
+			if got, want := s.Hat.ChooseMulligan(gs, 1, s.Hand), n < 3; got != want {
+				t.Errorf("%d lands, %d cards to put back: mulligan = %v, want %v", n, owed, got, want)
+			}
+			if n < 3 {
+				continue
+			}
+			left := n
+			for _, c := range s.Hat.ChooseBottomCards(gs, 1, s.Hand, owed) {
+				if c.DisplayName() == "Mountain" {
+					left--
+				}
+			}
+			if left < 3 {
+				t.Errorf("%d lands, %d cards put back: %d lands left, want at least 3", n, owed, left)
+			}
+		}
+	}
+}
