@@ -638,6 +638,33 @@ func TestPodScenarios(t *testing.T) {
 		return s.find(0, "Wall of Omens") != nil
 	})
 
+	sauronReturns := func(s podScene) bool {
+		// One reanimated creature with its enters trigger, and one Orc Army 5/5.
+		army := s.find(0, "Orc Army")
+		return army != nil && s.gs.PowerOf(army) == 5 && s.count(0, "Siege-Gang Commander") == 1 &&
+			s.count(0, "Goblin") == 3 && len(st(s, 0).Library) == 15 && s.find(0, "Sauron, Lord of the Rings") != nil
+	}
+	check("Sauron: cast trigger from hand", func(s podScene) bool {
+		s.lib(0, "Swamp")
+		s.gy(0, "Siege-Gang Commander")
+		s.cast("Sauron, Lord of the Rings")
+		return sauronReturns(s)
+	})
+	check("Sauron: cast trigger from the command zone", func(s podScene) bool {
+		s.lib(0, "Swamp")
+		s.gy(0, "Siege-Gang Commander")
+		c := podCard(s.T, "Sauron, Lord of the Rings", 0)
+		s.gs.CommanderFormat = true
+		st(s, 0).CommanderNames = []string{c.DisplayName()}
+		st(s, 0).CommandZone = []*ge.Card{c}
+		podMana(s.gs, 0)
+		if err := ge.CastCommanderFromCommandZone(s.gs, 0, c.DisplayName(), 8); err != nil {
+			fmt.Printf("   (%v)\n", err)
+		}
+		s.settle()
+		return sauronReturns(s)
+	})
+
 	check("Dauthi Voidwalker: plays exiled card", func(s podScene) bool {
 		v := s.put(0, "Dauthi Voidwalker")
 		s.kill(s.put(1, "Sun Titan"))
