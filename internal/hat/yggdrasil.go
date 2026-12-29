@@ -27,7 +27,7 @@ var _ gameengine.Hat = (*YggdrasilHat)(nil)
 type YggdrasilHat struct {
 	mothmanLibraryReturns sylvanLibraryReturns
 
-	Table      *TableRules // the pod's table habits; nil = default AI
+	Table      *TableRules // house rules at the table; nil = default AI
 	Plan       DeckPlan    // how this deck is piloted; nil = default AI
 	attackPlan map[*gameengine.Permanent]int
 
@@ -6069,15 +6069,23 @@ func lethalAttackTarget(gs *gameengine.GameState, seatIdx int, legal []*gameengi
 // -- Interface: ChooseAttackers --
 
 func (h *YggdrasilHat) ChooseAttackers(gs *gameengine.GameState, seatIdx int, legal []*gameengine.Permanent) []*gameengine.Permanent {
+	attackers := h.chooseAttackers(gs, seatIdx, legal)
+	if h.Plan != nil {
+		attackers = h.planAttackers(gs, seatIdx, legal, attackers)
+	}
+	if h.Table != nil {
+		attackers = h.tableTargets(gs, seatIdx, attackers)
+	}
+	return attackers
+}
+
+func (h *YggdrasilHat) chooseAttackers(gs *gameengine.GameState, seatIdx int, legal []*gameengine.Permanent) []*gameengine.Permanent {
 	h.explorationFactor(gs, seatIdx)
 
 	if len(legal) == 0 {
 		return nil
 	}
 	h.recordParentTier(h.classifyDecision(gs), gs.Turn)
-	if h.Table != nil {
-		return h.tableAttackers(gs, seatIdx, legal)
-	}
 
 	pos := h.evalPosition(gs, seatIdx)
 	relPos := h.relativePosition(gs, seatIdx)
@@ -6273,6 +6281,9 @@ func (h *YggdrasilHat) ChooseAttackers(gs *gameengine.GameState, seatIdx int, le
 	// old over-optimistic "all evasive power connects" / over-pessimistic
 	// "subtract every blocker's toughness" approximations (r61 item #6).
 	lethalTarget := lethalAttackTarget(gs, seatIdx, legal)
+	if lethalTarget >= 0 && !h.mayKnockOut(gs, seatIdx) && !winsNow(gs, seatIdx, legal) {
+		lethalTarget = -1
+	}
 	if lethalTarget >= 0 {
 		h.logf("%s LETHAL DETECTED on seat %d — sending everything",
 			roundTag(gs, seatIdx), lethalTarget)
@@ -6647,7 +6658,7 @@ func (h *YggdrasilHat) ChooseAttackTarget(gs *gameengine.GameState, seatIdx int,
 	if h.Table != nil {
 		return h.tableTarget(gs, seatIdx, attacker, legalDefenders)
 	}
-	return h.bestTarget(gs, seatIdx, attacker, legalDefenders)
+	return h.bestTarget(gs, seatIdx, attacker, h.planDefenders(gs, seatIdx, attacker, legalDefenders))
 }
 
 // simulateBlockerTrade resolves a single attacker-vs-blocker trade

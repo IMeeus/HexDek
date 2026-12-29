@@ -86,14 +86,16 @@ func TestTableWinningIsAlwaysAllowed(t *testing.T) {
 	}
 }
 
-func TestTableNoKnockoutIntoDeadlyReturn(t *testing.T) {
+// Holding back for fear of the return attack won no more games (+0.2 points,
+// margin 1.1, over 9141 games), so a knockout is taken.
+func TestTableTakesTheKnockout(t *testing.T) {
 	gs := tableGame(t, 9)
 	podPut(t, gs, 1, "Avenger of Zendikar") // no vigilance
 	gs.Seats[1].Life, gs.Seats[2].Life = 5, 5
 	podPut(t, gs, 3, "Sun Titan")
 	attack(gs, 1)
-	if gs.Seats[2].Lost {
-		t.Error("knocked a player out and would die to the return attack")
+	if !gs.Seats[2].Lost {
+		t.Errorf("life %v, want seat 2 knocked out", lives(gs))
 	}
 }
 
@@ -298,5 +300,38 @@ func TestNellySharedDrawIsOneEach(t *testing.T) {
 	attack(gs, 1)
 	if len(gs.Seats[0].Hand) != 1 || len(gs.Seats[1].Hand) != 1 {
 		t.Errorf("Nelly drew %d, attacker drew %d, want 1 and 1", len(gs.Seats[0].Hand), len(gs.Seats[1].Hand))
+	}
+}
+
+// The deck plan and the house rules each work without the other.
+func TestNellyPlanWithoutHouseRules(t *testing.T) {
+	for _, titans := range []int{1, 2} {
+		gs := tableGame(t, 5)
+		for _, s := range gs.Seats {
+			s.Hat.(*hat.YggdrasilHat).Table = nil
+		}
+		n := podPut(t, gs, 0, "Nelly Borca, Impulsive Accuser")
+		for _, i := range []int{1, 2, 3} {
+			for k := 0; k < titans; k++ {
+				podPut(t, gs, i, "Sun Titan")
+			}
+		}
+		attack(gs, 0)
+		dealt := 120 - gs.Seats[1].Life - gs.Seats[2].Life - gs.Seats[3].Life
+		if want := map[int]int{1: 2, 2: 0}[titans]; dealt != want || !onField(gs, n) {
+			t.Errorf("%d titans each: dealt %d, want %d; Nelly alive=%v", titans, dealt, want, onField(gs, n))
+		}
+	}
+}
+
+func TestTableRulesWithoutPlan(t *testing.T) {
+	gs := tableGame(t, 7)
+	gs.Seats[0].Hat.(*hat.YggdrasilHat).Plan = nil
+	podPut(t, gs, 0, "Sun Titan")
+	podPut(t, gs, 0, "Sun Titan")
+	gs.Seats[1].Life, gs.Seats[2].Life = 5, 38
+	attack(gs, 0)
+	if gs.Seats[1].Life != 5 || gs.Seats[3].Life != 28 && gs.Seats[3].Life != 34 {
+		t.Errorf("life %v, want seat 1 spared and the healthy players hit", lives(gs))
 	}
 }

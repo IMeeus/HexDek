@@ -35,27 +35,23 @@ func nellySuspect(gs *gameengine.GameState, perm *gameengine.Permanent, ctx map[
 		return
 	}
 	var best *gameengine.Permanent
+	var candidates []*gameengine.Permanent
 	for _, opp := range gs.Opponents(perm.Controller) {
 		s := gs.Seats[opp]
 		if s == nil || s.Lost {
 			continue
 		}
 		for _, p := range s.Battlefield {
-			if p == nil || !p.IsCreature() {
+			if p == nil || !p.IsCreature() || !canBeTargetedBy(gs, p, perm.Controller) {
 				continue
 			}
+			candidates = append(candidates, p)
 			if best == nil || p.Power() > best.Power() {
 				best = p
 			}
 		}
 	}
-	if c, ok := gs.Seats[perm.Controller].Hat.(interface {
-		ChooseSuspectTarget(*gameengine.GameState, int, *gameengine.Permanent) *gameengine.Permanent
-	}); ok {
-		if t := c.ChooseSuspectTarget(gs, perm.Controller, perm); t != nil {
-			best = t
-		}
-	}
+	best = gameengine.ChooseAbilityTarget(gs, perm.Controller, perm, candidates, best)
 	if best == nil {
 		emitFail(gs, slug, perm.Card.DisplayName(), "no_target_creature", nil)
 		return

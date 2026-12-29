@@ -1,16 +1,16 @@
 package hat
 
 import (
+	"slices"
+
 	"github.com/hexdek/hexdek/internal/gameengine"
 )
 
 // DeckPlan is how a player pilots one particular deck. It is opt-in: a hat
 // without one plays by the default AI. Embed NoPlan and override what differs.
 type DeckPlan interface {
-	// SafeAttack allows an attack the general check calls unwise.
-	SafeAttack(h *YggdrasilHat, gs *pgs, seat int, p *pperm, defender int) bool
-	// WaryOfAll keeps enough blockers for every opponent attacking at once.
-	WaryOfAll() bool
+	// AttackWith overrules the default AI on p attacking this defender.
+	AttackWith(gs *pgs, seat int, p *pperm, defender int) Advice
 	// HoldCard keeps a card out of the main phase (and the discard pile).
 	HoldCard(gs *pgs, seat int, c *gameengine.Card) bool
 	// FirstCard picks a card to cast before anything else, or nil.
@@ -24,21 +24,29 @@ type DeckPlan interface {
 	CombatStep(h *YggdrasilHat, gs *pgs, seat int)
 	// Unblocked lists attackers this seat deliberately lets through.
 	Unblocked(gs *pgs, a *pperm) bool
-	// SuspectTarget picks Nelly Borca's target (nil: the engine's choice).
-	SuspectTarget(gs *pgs, seat int, nelly *pperm) *pperm
+	// AbilityTarget aims an ability of source (nil: the default choice).
+	AbilityTarget(gs *pgs, seat int, source *pperm, candidates []*pperm) *pperm
 }
+
+// Advice is a plan's say in a question the default AI also answers.
+type Advice int
+
+const (
+	NoAdvice Advice = iota
+	Do
+	Dont
+)
 
 type NoPlan struct{}
 
-func (NoPlan) SafeAttack(*YggdrasilHat, *pgs, int, *pperm, int) bool    { return false }
-func (NoPlan) WaryOfAll() bool                                          { return false }
+func (NoPlan) AttackWith(*pgs, int, *pperm, int) Advice                 { return NoAdvice }
 func (NoPlan) HoldCard(*pgs, int, *gameengine.Card) bool                { return false }
 func (NoPlan) FirstCard(*pgs, int, []*gameengine.Card) *gameengine.Card { return nil }
 func (NoPlan) HoldAbility(*pgs, int, gameengine.Activation) bool        { return false }
 func (NoPlan) FirstActivation(*pgs, int) *gameengine.Activation         { return nil }
 func (NoPlan) CombatStep(*YggdrasilHat, *pgs, int)                      {}
 func (NoPlan) Unblocked(*pgs, *pperm) bool                              { return false }
-func (NoPlan) SuspectTarget(*pgs, int, *pperm) *pperm                   { return nil }
+func (NoPlan) AbilityTarget(*pgs, int, *pperm, []*pperm) *pperm         { return nil }
 
 // PlanFor returns a fresh plan for the deck with this commander, or nil.
 func PlanFor(commander string) DeckPlan {
@@ -69,12 +77,48 @@ func InstallCombatPlans(gs *pgs) {
 	}
 }
 
-// ChooseSuspectTarget lets the plan aim Nelly Borca's suspect ability.
-func (h *YggdrasilHat) ChooseSuspectTarget(gs *pgs, seat int, nelly *pperm) *pperm {
+// ChooseAbilityTarget implements gameengine.AbilityTargetChooser.
+func (h *YggdrasilHat) ChooseAbilityTarget(gs *pgs, seat int, source *pperm, candidates []*pperm) *pperm {
 	if h.Plan == nil {
 		return nil
 	}
-	return h.Plan.SuspectTarget(gs, seat, nelly)
+	return h.Plan.AbilityTarget(gs, seat, source, candidates)
+}
+
+// planDefenders drops the defenders the plan advises against, unless that
+// leaves none.
+func (h *YggdrasilHat) planDefenders(gs *pgs, seat int, p *pperm, defenders []int) []int {
+	out := slices.Clone(defenders)
+	if h.Plan == nil || p == nil {
+		return out
+	}
+	out = slices.DeleteFunc(out, func(o int) bool { return h.Plan.AttackWith(gs, seat, p, o) == Dont })
+	if len(out) == 0 {
+		return slices.Clone(defenders)
+	}
+	return out
+}
+
+// planAttackers applies the plan's advice to the attackers the AI chose.
+func (h *YggdrasilHat) planAttackers(gs *pgs, seat int, legal, chosen []*pperm) (out []*pperm) {
+	for _, p := range legal {
+		if p == nil {
+			continue
+		}
+		yes, no, opps := false, 0, gs.LivingOpponents(seat)
+		for _, o := range opps {
+			switch h.Plan.AttackWith(gs, seat, p, o) {
+			case Do:
+				yes = true
+			case Dont:
+				no++
+			}
+		}
+		if yes || no < len(opps) && slices.Contains(chosen, p) {
+			out = append(out, p)
+		}
+	}
+	return
 }
 
 // FirstActivation is the plan's ability to use before casting spells.

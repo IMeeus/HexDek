@@ -31,6 +31,7 @@ func TestPodAudit(t *testing.T) {
 		add("games")
 		alive, round, active, phase := len(gs.Seats), 0, 0, ""
 		var combatHit = map[int]bool{}
+		goadedAt := map[int]int{} // round in which a seat's creatures were last goaded
 		for i, e := range gs.EventLog {
 			switch e.Kind {
 			case "pod_turn":
@@ -42,6 +43,10 @@ func TestPodAudit(t *testing.T) {
 				if c, _ := e.Details["combat"].(bool); c && e.Details["target_kind"] == "player" {
 					combatHit[e.Target] = true
 				}
+			case "goad_apply":
+				if s, ok := e.Details["goaded_seat"].(int); ok {
+					goadedAt[s] = round
+				}
 			case "seat_eliminated":
 				alive--
 				how := "other"
@@ -51,6 +56,9 @@ func TestPodAudit(t *testing.T) {
 				when := "round 8+"
 				if round < 8 {
 					when = "before round 8"
+					if at, ok := goadedAt[active]; ok && round-at <= 1 {
+						when += " by a goaded player"
+					}
 				}
 				last := true
 				for _, x := range gs.EventLog[i+1:] {

@@ -1,6 +1,7 @@
 package hat
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/hexdek/hexdek/internal/gameengine"
@@ -23,8 +24,6 @@ var nellyInstants = map[string]bool{
 	"Selfless Squire": true, "Deflecting Palm": true, "Ancient Stone Idol": true,
 	"Comeuppance": true, "Take the Bait": true, "Gideon's Sacrifice": true,
 }
-
-func (*nellyPlan) WaryOfAll() bool { return true }
 
 // killersOf lists the untapped blockers that could kill a, alone or in a pair.
 func killersOf(gs *pgs, a *pperm, blockers []*pperm) (alone []*pperm, pair bool) {
@@ -68,17 +67,17 @@ func survivesBlocks(gs *pgs, a *pperm, blockers []*pperm) bool {
 	return len(alone) == 0 && !pair
 }
 
-// SafeAttack: Nelly attacks if she survives once she has suspected the worst
-// blocker (suspected creatures can't block).
-func (*nellyPlan) SafeAttack(_ *YggdrasilHat, gs *pgs, seat int, p *pperm, defender int) bool {
+// AttackWith: Nelly attacks where she survives once she has suspected the
+// worst blocker (suspected creatures can't block), and nowhere else.
+func (*nellyPlan) AttackWith(gs *pgs, _ int, p *pperm, defender int) Advice {
 	if p.Card.DisplayName() != nellyName {
-		return false
+		return NoAdvice
 	}
 	blockers := podUntapped(gs, defender)
-	if survivesBlocks(gs, p, blockers) {
-		return true
+	if survivesBlocks(gs, p, blockers) || survivesBlocks(gs, p, without(blockers, nellyBlocker(gs, p, blockers))) {
+		return Do
 	}
-	return survivesBlocks(gs, p, without(blockers, nellyBlocker(gs, p, blockers)))
+	return Dont
 }
 
 // nellyBlocker is the blocker whose absence helps Nelly most.
@@ -92,19 +91,22 @@ func nellyBlocker(gs *pgs, nelly *pperm, blockers []*pperm) *pperm {
 	return strongest(gs, able)
 }
 
-func (*nellyPlan) SuspectTarget(gs *pgs, seat int, nelly *pperm) *pperm {
+func (*nellyPlan) AbilityTarget(gs *pgs, _ int, nelly *pperm, candidates []*pperm) *pperm {
+	if nelly.Card.DisplayName() != nellyName {
+		return nil
+	}
 	if d, ok := gameengine.AttackerDefender(nelly); ok && d >= 0 && d < len(gs.Seats) {
 		if bs := podUntapped(gs, d); !survivesBlocks(gs, nelly, bs) {
-			if b := nellyBlocker(gs, nelly, bs); b != nil {
+			if b := nellyBlocker(gs, nelly, bs); b != nil && slices.Contains(candidates, b) {
 				return b
 			}
 		}
 	}
 	var fresh []*pperm
-	for _, o := range gs.LivingOpponents(seat) {
-		fresh = append(fresh, podCreatures(gs, o, func(p *pperm) bool {
-			return !gameengine.IsSuspected(p) && !gs.HasKeywordOf(p, "hexproof") && !gs.HasKeywordOf(p, "shroud")
-		})...)
+	for _, p := range candidates {
+		if !gameengine.IsSuspected(p) {
+			fresh = append(fresh, p)
+		}
 	}
 	return strongest(gs, fresh)
 }
@@ -162,7 +164,7 @@ func (*nellyPlan) HoldAbility(gs *pgs, seat int, a gameengine.Activation) bool {
 		return false
 	}
 	h, _ := gs.Seats[seat].Hat.(*YggdrasilHat)
-	if h == nil || h.Table != nil && podRound(gs) < h.Table.NoKnockoutBefore {
+	if h == nil || !h.mayKnockOut(gs, seat) {
 		return true
 	}
 	for _, o := range opps {
@@ -247,8 +249,7 @@ func (n *nellyPlan) CombatStep(_ *YggdrasilHat, gs *pgs, seat int) {
 		return false
 	}
 	h, _ := s.Hat.(*YggdrasilHat)
-	mayKill := last || h == nil || h.Table == nil || podRound(gs) >= h.Table.NoKnockoutBefore
-	if mayKill && gs.PowerOf(big) >= foe.Life && palm() {
+	if (h == nil || h.mayKnockOut(gs, seat)) && gs.PowerOf(big) >= foe.Life && palm() {
 		return
 	}
 	if podKills(gs, in, seat, home) {
