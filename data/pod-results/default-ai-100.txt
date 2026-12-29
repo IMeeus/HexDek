@@ -1,0 +1,73 @@
+2026/12/29 03:20:42 hexdek-tournament starting
+2026/12/29 03:20:42   decks:      6 files
+2026/12/29 03:20:42               /tmp/pod/cloud.txt
+2026/12/29 03:20:42               /tmp/pod/elementals.txt
+2026/12/29 03:20:42               /tmp/pod/nelly-borca.txt
+2026/12/29 03:20:42               /tmp/pod/sauron.txt
+2026/12/29 03:20:42               /tmp/pod/terra.txt
+2026/12/29 03:20:42               /tmp/pod/teval.txt
+2026/12/29 03:20:42   games:      100
+2026/12/29 03:20:42   seed:       42
+2026/12/29 03:20:42   seats:      4
+2026/12/29 03:20:42   workers:    4
+2026/12/29 03:20:42   hat:        yggdrasil (budget=50, turn-budget=0, noise=0.20)
+2026/12/29 03:20:42   matchup:    false
+2026/12/29 03:20:42   commander:  true
+2026/12/29 03:20:42   audit:      false
+2026/12/29 03:20:42 loading AST corpus from data/rules/ast_dataset.jsonl ...
+2026/12/29 03:20:48   32751 cards in 5.86841254s (warnings: 105)
+2026/12/29 03:20:48   32751 card-meta entries
+2026/12/29 03:20:50   oracle P/T supplement: applied from data/rules/oracle-cards.json
+2026/12/29 03:20:50   deck "/tmp/pod/cloud.txt" — commander "Cloud, Ex-SOLDIER", lib 99, unresolved 0
+2026/12/29 03:20:50   deck "/tmp/pod/elementals.txt" — commander "Mass of Mysteries", lib 99, unresolved 0
+2026/12/29 03:20:50   deck "/tmp/pod/nelly-borca.txt" — commander "Nelly Borca, Impulsive Accuser", lib 99, unresolved 0
+2026/12/29 03:20:50   deck "/tmp/pod/sauron.txt" — commander "Sauron, Lord of the Rings", lib 99, unresolved 0
+2026/12/29 03:20:50   deck "/tmp/pod/terra.txt" — commander "Terra, Herald of Hope", lib 99, unresolved 0
+2026/12/29 03:20:50   deck "/tmp/pod/teval.txt" — commander "Teval, the Balanced Scale", lib 99, unresolved 0
+2026/12/29 03:20:50   deck cloud.txt: loaded Freya strategy (archetype=artifacts, combos=8, tutor_targets=22)
+2026/12/29 03:20:50   deck elementals.txt: loaded Freya strategy (archetype=midrange, combos=16, tutor_targets=26)
+2026/12/29 03:20:50   deck nelly-borca.txt: loaded Freya strategy (archetype=midrange, combos=12, tutor_targets=13)
+2026/12/29 03:20:50   deck sauron.txt: loaded Freya strategy (archetype=counters matter, combos=8, tutor_targets=27)
+2026/12/29 03:20:50   deck terra.txt: loaded Freya strategy (archetype=midrange, combos=13, tutor_targets=35)
+2026/12/29 03:20:50   deck teval.txt: loaded Freya strategy (archetype=midrange, combos=11, tutor_targets=40)
+  round-robin: 6 decks, 15 pods (C(6,4)), 100 games/pod, 1500 total games
+  round-robin: 1000/1500 games (16 g/s) [10/15 pods]
+
+=== TOURNAMENT RESULTS (1500 games) ===
+
+WINRATE RANKINGS:
+  1. Mass of Mysteries                         45.8%  (458/1000)
+  2. Nelly Borca, Impulsive Accuser            40.6%  (406/1000)
+  3. Teval, the Balanced Scale                 30.2%  (302/1000)
+  4. Sauron, Lord of the Rings                 15.6%  (156/1000)
+  5. Cloud, Ex-SOLDIER                         13.7%  (137/1000)
+  6. Terra, Herald of Hope                      4.0%  (40/1000)
+     (draws)                                    0.1%  (1/1500)
+
+AVG TURN TO WIN:
+  Mass of Mysteries:                       turn 42.4
+  Nelly Borca, Impulsive Accuser:          turn 43.5
+  Teval, the Balanced Scale:               turn 41.6
+  Sauron, Lord of the Rings:               turn 43.7
+  Cloud, Ex-SOLDIER:                       turn 44.2
+  Terra, Herald of Hope:                   turn 42.2
+
+GAME LENGTH DISTRIBUTION:
+  Turns 1-5:         0% of games (0)
+  Turns 6-10:        0% of games (0)
+  Turns 11-20:       0% of games (0)
+  Turns 21+:       100% of games (1500)
+
+TRUESKILL RATINGS:
+  1. Mass of Mysteries                        μ=26.1  σ=0.5  conservative=24.7  (1000 games)
+  2. Nelly Borca, Impulsive Accuser           μ=25.9  σ=0.5  conservative=24.5  (1000 games)
+  3. Teval, the Balanced Scale                μ=25.1  σ=0.5  conservative=23.7  (1000 games)
+  4. Sauron, Lord of the Rings                μ=23.4  σ=0.5  conservative=22.0  (1000 games)
+  5. Cloud, Ex-SOLDIER                        μ=23.1  σ=0.5  conservative=21.7  (1000 games)
+  6. Terra, Herald of Hope                    μ=18.3  σ=0.5  conservative=16.8  (1000 games)
+
+Duration: 1m35.804s  |  Throughput: 15.7 games/sec  |  Crashes: 0  |  Concessions: 0  |  Avg turns: 42.9
+
+SELF-TRIGGER-COUNTER fires: 0
+
+Report written to /tmp/rep_default-ai-100.md

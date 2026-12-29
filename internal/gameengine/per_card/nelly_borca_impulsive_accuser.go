@@ -49,26 +49,25 @@ func nellySuspect(gs *gameengine.GameState, perm *gameengine.Permanent, ctx map[
 			}
 		}
 	}
+	if c, ok := gs.Seats[perm.Controller].Hat.(interface {
+		ChooseSuspectTarget(*gameengine.GameState, int, *gameengine.Permanent) *gameengine.Permanent
+	}); ok {
+		if t := c.ChooseSuspectTarget(gs, perm.Controller, perm); t != nil {
+			best = t
+		}
+	}
 	if best == nil {
 		emitFail(gs, slug, perm.Card.DisplayName(), "no_target_creature", nil)
 		return
 	}
-	if best.Flags == nil {
-		best.Flags = map[string]int{}
-	}
-	best.Flags["suspected"] = 1
-	gameengine.SetKeywordFlags(gs, best, "menace")
-	best.Flags["cant_block"] = 1
+	gameengine.SuspectCreature(gs, best)
 	for _, s := range gs.Seats {
 		if s == nil {
 			continue
 		}
 		for _, p := range s.Battlefield {
-			if p == nil || p.Flags == nil {
-				continue
-			}
-			if p.Flags["suspected"] == 1 {
-				p.Flags["goaded"] = 1
+			if gameengine.IsSuspected(p) {
+				gameengine.GoadCreature(gs, perm.Controller, p)
 			}
 		}
 	}

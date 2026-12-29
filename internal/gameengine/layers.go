@@ -3237,6 +3237,8 @@ func RegisterContinuousEffectsForPermanent(gs *GameState, p *Permanent) {
 	// "As long as <condition>, this creature gets +X/+Y [and has ...]"
 	// (conditional_static_self_buff.go).
 	registerConditionalStaticSelfBuffs(gs, p)
+	// "gets +N/+N for each ..." (pod_dynamic_pt.go).
+	registerForEachSelfBuffs(gs, p)
 }
 
 // -----------------------------------------------------------------------------

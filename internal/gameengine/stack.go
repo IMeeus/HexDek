@@ -3917,6 +3917,7 @@ func resolvePermanentSpellETB(gs *GameState, item *StackItem) *Permanent {
 			"card":            card,
 			// #1318: cast zone of this resolving permanent spell.
 			"cast_from_zone": enteringCastZone(gs, perm),
+		"from_graveyard": EnteredFromGraveyard(perm) || enteringCastZone(gs, perm) == ZoneGraveyard,
 		})
 
 		// Constellation triggers fire on an enchantment entering. The

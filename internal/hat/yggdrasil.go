@@ -27,6 +27,10 @@ var _ gameengine.Hat = (*YggdrasilHat)(nil)
 type YggdrasilHat struct {
 	mothmanLibraryReturns sylvanLibraryReturns
 
+	Table      *TableRules // the pod's table habits; nil = default AI
+	Plan       DeckPlan    // how this deck is piloted; nil = default AI
+	attackPlan map[*gameengine.Permanent]int
+
 	Evaluator  *GameStateEvaluator
 	NeuralEval *NeuralEvaluator // optional neural position evaluator (Level 5)
 	MicroNet   *MicroNet        // optional per-deck micro neural net (Level 6)
@@ -5016,6 +5020,13 @@ func (h *YggdrasilHat) ChooseCastFromHand(gs *gameengine.GameState, seatIdx int,
 	h.recordParentTier(h.classifyDecision(gs), gs.Turn)
 	h.explorationFactor(gs, seatIdx)
 
+	if h.Plan != nil {
+		castable = h.planCastable(gs, seatIdx, castable)
+		if c := h.Plan.FirstCard(gs, seatIdx, castable); c != nil {
+			return c
+		}
+	}
+
 	var fallout *gameengine.Card
 	pool := make([]*gameengine.Card, 0, len(castable))
 	for _, c := range castable {
@@ -5620,6 +5631,13 @@ func (h *YggdrasilHat) ChooseActivation(gs *gameengine.GameState, seatIdx int, o
 	}
 	h.recordParentTier(h.classifyDecision(gs), gs.Turn)
 
+	if h.Plan != nil {
+		options = slices.DeleteFunc(slices.Clone(options), func(a gameengine.Activation) bool { return h.Plan.HoldAbility(gs, seatIdx, a) })
+		if len(options) == 0 {
+			return nil
+		}
+	}
+
 	if option := mothmanComboActivation(gs, seatIdx, options); option != nil {
 		return option
 	}
@@ -6057,6 +6075,9 @@ func (h *YggdrasilHat) ChooseAttackers(gs *gameengine.GameState, seatIdx int, le
 		return nil
 	}
 	h.recordParentTier(h.classifyDecision(gs), gs.Turn)
+	if h.Table != nil {
+		return h.tableAttackers(gs, seatIdx, legal)
+	}
 
 	pos := h.evalPosition(gs, seatIdx)
 	relPos := h.relativePosition(gs, seatIdx)
@@ -6623,6 +6644,9 @@ func (h *YggdrasilHat) ChooseAttackTarget(gs *gameengine.GameState, seatIdx int,
 	if len(legalDefenders) == 1 {
 		return legalDefenders[0]
 	}
+	if h.Table != nil {
+		return h.tableTarget(gs, seatIdx, attacker, legalDefenders)
+	}
 	return h.bestTarget(gs, seatIdx, attacker, legalDefenders)
 }
 
@@ -6703,6 +6727,9 @@ func (h *YggdrasilHat) AssignBlockers(gs *gameengine.GameState, seatIdx int, att
 	}
 	if seatIdx < 0 || seatIdx >= len(gs.Seats) {
 		return out
+	}
+	if h.Plan != nil {
+		attackers = slices.DeleteFunc(slices.Clone(attackers), func(a *gameengine.Permanent) bool { return h.Plan.Unblocked(gs, a) })
 	}
 	seat := gs.Seats[seatIdx]
 
@@ -7365,6 +7392,14 @@ func (h *YggdrasilHat) AssignBlockers(gs *gameengine.GameState, seatIdx int, att
 // -- Interface: ChooseResponse --
 
 func (h *YggdrasilHat) ChooseResponse(gs *gameengine.GameState, seatIdx int, top *gameengine.StackItem) *gameengine.StackItem {
+	resp := h.chooseResponse(gs, seatIdx, top)
+	if resp != nil && resp.Card != nil && h.Plan != nil && h.Plan.HoldCard(gs, seatIdx, resp.Card) {
+		return nil // the plan casts it itself, in CombatStep
+	}
+	return resp
+}
+
+func (h *YggdrasilHat) chooseResponse(gs *gameengine.GameState, seatIdx int, top *gameengine.StackItem) *gameengine.StackItem {
 	if top == nil || seatIdx < 0 || seatIdx >= len(gs.Seats) {
 		return nil
 	}
@@ -7444,6 +7479,9 @@ func (h *YggdrasilHat) ChooseResponse(gs *gameengine.GameState, seatIdx int, top
 	// engine wouldn't poll for a response at all.
 	if defResp := h.maybeCastDefensiveAnswer(gs, seatIdx); defResp != nil {
 		return defResp
+	}
+	if save := saveBoardResponse(gs, seatIdx, top); save != nil {
+		return save
 	}
 
 	// Fast-path: scan for an affordable counterspell BEFORE running the
@@ -9876,6 +9914,11 @@ func (h *YggdrasilHat) ChooseDiscard(gs *gameengine.GameState, seatIdx int, hand
 		// A copy, never the caller's slice: callers remove the chosen
 		// cards from that same hand while iterating the result.
 		return slices.Clone(hand)
+	}
+	if h.Plan != nil {
+		if rest := h.planCastable(gs, seatIdx, hand); len(rest) < len(hand) && len(rest) >= n {
+			return h.ChooseDiscard(gs, seatIdx, rest, n)
+		}
 	}
 	type ranked struct {
 		card  *gameengine.Card
