@@ -35,7 +35,7 @@ func canPlanMainPhaseLandCasts(gs *gameengine.GameState, seat *gameengine.Seat) 
 		if card == nil || isLand(card) {
 			continue
 		}
-		if evokeCost(gs, seat.Idx, card) != "" {
+		if _, ok := gameengine.EvokeManaCost(gs, seat.Idx, card); ok {
 			return false // the planner only knows the printed cost
 		}
 		if card.IsMDFC() || (!hasNoManaCost(card) && !gameengine.FixedLandSpellCost(card)) {

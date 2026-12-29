@@ -21,14 +21,15 @@ This branch uses HexDek for one thing: controlled simulations of Alex's Commande
 
 1. Search for what HexDek already has: the whole package, not just the function at hand, and `upstream/main` too. Name the gap that is left. If there is none, don't add it.
 2. For a card, count the cards with the same wording in `data/rules/oracle-cards.json` and look for the shared part that nearly fits.
-3. Fix the shared part. A new `per_card` handler is only for an ability that is unique, or whose shared fix is far bigger than these decks need. It gets its own file, named like its neighbours, with a comment `// Not shared: <the shared part considered, and why not>`.
-4. A change to how the AI plays has to show its worth in games: the same decks and seed, one difference at a time.
+3. Compare an existing `per_card` handler with the real card text before relying on it: HexDek had handlers for Teval, Ashling and Saruman that played made-up abilities.
+4. Fix the shared part. A new `per_card` handler is only for an ability that is unique, or whose shared fix is far bigger than these decks need. It gets its own file, named like its neighbours, with a comment `// Not shared: <the shared part considered, and why not>`.
+5. A change to how the AI plays has to show its worth in games: the same decks and seed, one difference at a time.
 
 ## Working here
 
 - Go runs only in the Docker container `hexdek-dev`; the scripts take care of that.
 - `scripts/alex-pod-check.sh` before every commit; add `full` before a push, after a rebase and for a shared fix. Report failures, don't work around them.
 - Every fix comes with a test that fails without it. Pod cards are staged in `internal/tournament/alex_pod_scenarios_test.go`.
-- `scripts/alex-pod-sim.sh` gives win rates and single game logs. Keep the first line of a result: it says which code, decks, switches and seed it belongs to. Read a game log before trusting a surprising win rate.
+- `scripts/alex-pod-sim.sh` gives win rates and single game logs. Keep the first line of a result: it says which code, decks, switches and seed it belongs to. A few games per thousand differ between runs with the same seed (HexDek's own trait), so compare win rates, not single games. Read a game log before trusting a surprising win rate.
 - Decks in `data/decks/alex-pod/` are import-only: a changed deck is a new file.
 - One subject per commit, with the reason in the message. Commit and push to `pod-sim` freely; any other branch or repository only when Alex asks.

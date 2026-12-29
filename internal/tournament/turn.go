@@ -1092,10 +1092,6 @@ func runMainPhase(gs *gameengine.GameState, seatIdx int, precombat bool) {
 			if err == nil && res != nil {
 				gameengine.FinishGraveyardCast(gs, seatIdx, res.StackItem)
 			}
-		} else if chosen.CastingEvoke {
-			chosen.CastingEvoke = false
-			err = castEvoked(gs, seatIdx, chosen)
-			moved = err == nil
 		} else {
 			before := len(seat.Hand)
 			err = gameengine.CastSpell(gs, seatIdx, chosen, nil)
@@ -1554,8 +1550,7 @@ func buildCastableListWithPayment(gs *gameengine.GameState, seatIdx int, canPlan
 		if isLand(c) || !gameengine.CastIsUseful(gs, seatIdx, c) {
 			continue
 		}
-		c.CastingEvoke = canPlan == nil && offerEvoke(gs, seatIdx, c, availableMana)
-		if c.CastingEvoke {
+		if canPlan == nil && onlyEvokeAffordable(gs, seatIdx, c, availableMana) {
 			out = append(out, c)
 			continue
 		}
@@ -2975,7 +2970,7 @@ func buildActivationOptionsWithMana(gs *gameengine.GameState, seatIdx int, phase
 
 			// A hideaway "play the exiled card" ability that would do
 			// nothing now: no hidden card left, or its condition fails.
-			if !gameengine.HideawayPlayUseful(gs, perm, idx) || !gameengine.ActivationIsUseful(gs, perm, idx) {
+			if !gameengine.HideawayPlayUseful(gs, perm, idx) || !hat.ActivationIsUseful(gs, perm, idx) {
 				continue
 			}
 

@@ -79,7 +79,7 @@ func cloudExSoldierETB(gs *gameengine.GameState, perm *gameengine.Permanent) {
 	}
 
 	prior := bestEq.AttachedTo
-	podAttach(gs, bestEq, perm)
+	attachEquipment(gs, bestEq, perm)
 	emit(gs, slug, perm.Card.DisplayName(), map[string]interface{}{
 		"seat":      perm.Controller,
 		"equipment": bestEq.Card.DisplayName(),

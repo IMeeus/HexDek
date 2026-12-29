@@ -739,7 +739,7 @@ func TestPodScenarios(t *testing.T) {
 		b := s.find(0, "The Blackjack")
 		b.SummoningSick = false
 		s.mainPhase()
-		return b.IsCreature() && s.gs.HasKeywordOf(b, "flying") && s.gs.PowerOf(b) == 3
+		return s.gs.IsCreatureOf(b) && s.gs.HasKeywordOf(b, "flying") && s.gs.PowerOf(b) == 3
 	})
 	check("Muldrotha: one spell of each type a turn, and a land", func(s podScene) bool {
 		s.put(0, "Muldrotha, the Gravetide")
@@ -954,4 +954,154 @@ func TestPodScenarios(t *testing.T) {
 		s.swing(p)
 		return p.Counters["+1/+1"] == 3
 	})
+	check("Equipment worn: other cards with the same wording", func(s podScene) bool {
+		for _, c := range []struct {
+			name   string
+			pw, tg int
+		}{{"Saddle of the Cavalier", 6, 6}, {"Belt of Giant Strength", 10, 10}, {"Hulkbuster Armor", 9, 9}, {"Magebane Armor", 5, 7}} {
+			p, e := s.put(0, "Boros Reckoner"), s.put(0, c.name)
+			e.AttachedTo = p
+			s.gs.InvalidateCharacteristicsCache()
+			if s.gs.PowerOf(p) != c.pw || s.gs.ToughnessOf(p) != c.tg {
+				return false
+			}
+			if c.name == "Saddle of the Cavalier" && (ge.CanBlockGS(s.gs, p, s.put(1, "Wall of Omens")) || !ge.CanBlockGS(s.gs, p, s.put(1, "Sun Titan"))) {
+				return false
+			}
+		}
+		return true
+	})
+	check("Equipment worn: Colossus Hammer takes flying away", func(s podScene) bool {
+		p := s.put(0, "Mulldrifter")
+		had := s.gs.HasKeywordOf(p, "flying")
+		s.put(0, "Colossus Hammer").AttachedTo = p
+		s.gs.InvalidateCharacteristicsCache()
+		return had && !s.gs.HasKeywordOf(p, "flying")
+	})
+	check("Teval: attacks, mills three, returns a land and makes a Zombie, no Beast", func(s podScene) bool {
+		s.lib(0, "Forest", "Sun Titan")
+		s.swing(s.put(0, "Teval, the Balanced Scale"))
+		return s.count(0, "Forest") == 1 && len(st(s, 0).Library) == 17 && len(st(s, 0).Graveyard) == 2 &&
+			len(st(s, 0).Battlefield) == 3 && st(s, 1).Life == 36
+	})
+	check("Ashling: exiles nothing when she deals damage", func(s podScene) bool {
+		s.swing(s.put(0, "Ashling, the Limitless"))
+		return st(s, 1).Life < 40 && len(st(s, 0).Exile) == 0
+	})
+	check("Saruman: Orcs have ward {2}", func(s podScene) bool {
+		s.put(0, "Saruman, the White Hand")
+		ge.InvokeETBHook(s.gs, s.find(0, "Saruman, the White Hand"))
+		s.cast("Harmonize")
+		army := s.find(0, "Orc Army")
+		if army == nil {
+			return false
+		}
+		s.gs.Active = 1
+		c := podCard(s.T, "Lightning Bolt", 1)
+		st(s, 1).Hand = append(st(s, 1).Hand, c)
+		ge.AddMana(s.gs, st(s, 1), "R", 1, "test")
+		_ = ge.CastSpell(s.gs, 1, c, []ge.Target{{Kind: ge.TargetKindPermanent, Permanent: army}})
+		s.settle()
+		return army.MarkedDamage == 0 && s.on(army)
+	})
+	check("Kotis: one trigger for a group", func(s podScene) bool {
+		k := s.put(0, "Kotis, Sibsig Champion")
+		s.gy(0, "Sun Titan", "Wall of Omens", "Sun Titan")
+		s.cast("Rise of the Dark Realms")
+		return k.Counters["+1/+1"] == 2
+	})
+	check("Armory Automaton: takes equipment when it attacks", func(s podScene) bool {
+		h, p := s.put(0, "Hero's Blade"), s.put(0, "Armory Automaton")
+		s.swing(p)
+		return h.AttachedTo == p
+	})
+	check("Bloodthirsty Blade: the goad lasts while it is worn", func(s podScene) bool {
+		p, b := s.put(1, "Sun Titan"), s.put(0, "Bloodthirsty Blade")
+		s.act(b, 1)
+		s.gs.Turn += 8
+		s.step("beginning", "upkeep")
+		return ge.IsGoaded(p, s.gs.Turn+1)
+	})
+	check("Hot Pursuit: the goad ends with it", func(s podScene) bool {
+		p := s.put(1, "Sun Titan")
+		s.cast("Hot Pursuit")
+		was := ge.IsGoaded(p, s.gs.Turn+20)
+		ge.DestroyPermanent(s.gs, s.find(0, "Hot Pursuit"), nil)
+		s.settle()
+		return was && !ge.IsGoaded(p, s.gs.Turn)
+	})
+	check("Grishnakh: takes a creature no stronger than the Army", func(s podScene) bool {
+		w, big := s.put(1, "Wall of Omens"), s.put(1, "Sun Titan")
+		s.cast("Grishnákh, Brash Instigator")
+		return w.Controller == 0 && big.Controller == 1
+	})
+	check("Kefka: indestructible on his own turn, also after later upkeeps", func(s podScene) bool {
+		s.cast("Kefka, Dancing Mad")
+		k := s.find(0, "Kefka, Dancing Mad")
+		now := s.gs.HasKeywordOf(k, "indestructible")
+		ge.ScanExpiredDurations(s.gs, "ending", "cleanup")
+		s.gs.InvalidateCharacteristicsCache()
+		off := !s.gs.HasKeywordOf(k, "indestructible")
+		s.step("beginning", "upkeep")
+		return now && off && s.gs.HasKeywordOf(k, "indestructible")
+	})
+	check("River Kelpie: draws for a spell cast from a graveyard", func(s podScene) bool {
+		s.put(0, "River Kelpie")
+		s.gy(0, "Faithless Looting")
+		s.mainPhase()
+		for _, e := range s.gs.EventLog {
+			if e.Kind == "draw" && e.Source == "River Kelpie" {
+				return true
+			}
+		}
+		return false
+	})
+	check("Setzer: flips a coin when a Vehicle connects", func(s podScene) bool {
+		s.cast("Setzer, Wandering Gambler")
+		b := s.find(0, "The Blackjack")
+		b.SummoningSick = false
+		s.mainPhase()
+		s.swing(b)
+		for _, e := range s.gs.EventLog {
+			if e.Kind == "coin_flip" {
+				return s.count(0, "Treasure") == 0 || s.count(0, "Treasure") == 2
+			}
+		}
+		return false
+	})
+	check("Stalking Leonin: chooses an opponent", func(s podScene) bool {
+		s.cast("Stalking Leonin")
+		return s.find(0, "Stalking Leonin").Flags["leonin_chosen"] > 1
+	})
+	check("Tome of Legends: page when the commander attacks", func(s podScene) bool {
+		tome, n := s.put(0, "Tome of Legends"), s.put(0, "Sun Titan")
+		st(s, 0).CommanderNames = []string{"Sun Titan"}
+		s.swing(n)
+		return tome.Counters["page"] == 1
+	})
+	check("Board save: phases out in response to a wipe", func(s podScene) bool {
+		p := s.put(0, "Sun Titan")
+		s.hand(0, "Clever Concealment")
+		for i := 0; i < 5; i++ {
+			s.put(0, "Plains")
+		}
+		podMana(s.gs, 0)
+		s.gs.Active = 1
+		c := podCard(s.T, "Wrath of God", 1)
+		st(s, 1).Hand = append(st(s, 1).Hand, c)
+		podMana(s.gs, 1)
+		if err := ge.CastSpell(s.gs, 1, c, nil); err != nil {
+			fmt.Println(err)
+		}
+		s.settle()
+		return s.on(p)
+	})
+	for _, wipe := range []string{"Damnation", "Blasphemous Act", "Toxic Deluge", "Farewell", "Cyclonic Rift", "Vandalblast"} {
+		check("Phased out: untouched by "+wipe, func(s podScene) bool {
+			p := s.put(1, "Solemn Simulacrum")
+			ge.PhaseOut(s.gs, p)
+			s.cast(wipe)
+			return s.on(p) && p.MarkedDamage == 0 && p.PhasedOut
+		})
+	}
 }

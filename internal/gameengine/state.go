@@ -1774,8 +1774,6 @@ type Card struct {
 	graveyardNotFromPlayTurn int
 	// leavingGraveyard is set while MoveCard moves the card out of one.
 	leavingGraveyard bool
-	// CastingEvoke marks a hand card the driver offers for its evoke cost.
-	CastingEvoke bool `json:"-"`
 	graveyardTargetVersion  uint64
 	AST                     *gameast.CardAST
 	Name                    string // cached for tokens / copies that may diverge from AST.Name

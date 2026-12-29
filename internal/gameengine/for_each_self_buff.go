@@ -8,7 +8,7 @@ import (
 	"github.com/hexdek/hexdek/internal/gameast"
 )
 
-// pod_dynamic_pt.go: static "gets +N/+N for each ..." and "power is equal to
+// for_each_self_buff.go — static "gets +N/+N for each ..." and "power is equal to
 // ..." abilities the parser keeps in shapes no other layer code reads. Unknown
 // wordings stay inert rather than guessed.
 
@@ -63,59 +63,6 @@ func registerForEachSelfBuffs(gs *GameState, p *Permanent) {
 			}
 		}
 	}
-	registerEquippedStatics(gs, p)
-}
-
-// registerEquippedStatics: what these Equipment do to their wearer; the parser
-// keeps the text without anything carrying it out.
-func registerEquippedStatics(gs *GameState, p *Permanent) {
-	wearer := func(_ *GameState, t *Permanent) bool { return p.AttachedTo != nil && t == p.AttachedTo }
-	effect := func(sub, disc string, apply func(*GameState, *Characteristics)) {
-		gs.RegisterContinuousEffect(&ContinuousEffect{
-			Layer: LayerPT, Sublayer: sub, Timestamp: p.Timestamp, SourcePerm: p, SourceCardName: p.Card.DisplayName(),
-			ControllerSeat: p.Controller, HandlerID: layerHandlerKey(disc, p), Predicate: wearer,
-			ApplyFn: func(g *GameState, _ *Permanent, ch *Characteristics) { apply(g, ch) },
-		})
-	}
-	switch p.Card.DisplayName() {
-	case "Bloodthirsty Blade": // the goad itself is kept up by the card's handler
-		registerAnthemPT(gs, p, 2, 0, "equipped-goad", wearer)
-	case "Colossus Hammer":
-		registerAnthemPT(gs, p, 10, 10, "equipped-hammer", wearer)
-	case "Conqueror's Flail":
-		effect("c", "equipped-flail", func(g *GameState, ch *Characteristics) {
-			n := len(ColorsAmongPermanents(g, p.Controller))
-			ch.Power += n
-			ch.Toughness += n
-		})
-	case "Wrecking Ball Arm":
-		effect("b", "equipped-arm", func(_ *GameState, ch *Characteristics) { ch.Power, ch.Toughness = 7, 7 })
-	}
-}
-
-// equipmentStopsBlock: evasion worn by the attacker.
-func equipmentStopsBlock(gs *GameState, attacker, blocker *Permanent) bool {
-	if gs == nil || attacker == nil || attacker.Controller < 0 || attacker.Controller >= len(gs.Seats) {
-		return false
-	}
-	for _, e := range gs.Seats[attacker.Controller].Battlefield {
-		if e == nil || e.AttachedTo != attacker || e.Card == nil {
-			continue
-		}
-		switch e.Card.DisplayName() {
-		case "Wrecking Ball Arm":
-			if gs.PowerOf(blocker) <= 2 {
-				return true
-			}
-		case "Trailblazer's Boots":
-			for _, l := range gs.Seats[blocker.Controller].Battlefield {
-				if l != nil && l.IsLand() && !cardHasType(l.Card, "basic") {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 func registerScalingSelfPT(gs *GameState, p *Permanent, disc string, fn func(*GameState) (int, int)) {

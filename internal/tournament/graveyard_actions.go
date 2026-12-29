@@ -9,24 +9,9 @@ import (
 	"github.com/hexdek/hexdek/internal/gameengine"
 )
 
-// pod_driver.go: main-phase actions the engine supports but the turn driver
-// never offered: evoke, lands and abilities used from the graveyard, encore
-// and crewing Vehicles.
-
-// evokeCost returns the mana string of c's evoke cost, or "" (Endurance's
-// exile-a-card evoke is not offered).
-func evokeCost(gs *gameengine.GameState, seatIdx int, c *gameengine.Card) string {
-	if c == nil || c.AST == nil {
-		return ""
-	}
-	cost := keywordManaArg(c, "evoke")
-	// Ashling: "Elemental permanent spells you cast from your hand gain evoke {4}".
-	if isElementalPermanent(c) && controlsNamed(gs, seatIdx, "Ashling, the Limitless") &&
-		(cost == "" || gameengine.ManaStringCMC(cost) > 4) {
-		cost = "{4}"
-	}
-	return cost
-}
+// graveyard_actions.go: main-phase actions from the graveyard that the engine
+// supports but the turn driver never offered: playing a land, "return this
+// card from your graveyard" and encore.
 
 func keywordManaArg(c *gameengine.Card, name string) string {
 	if c.AST == nil {
@@ -40,50 +25,6 @@ func keywordManaArg(c *gameengine.Card, name string) string {
 		}
 	}
 	return ""
-}
-
-func isElementalPermanent(c *gameengine.Card) bool {
-	return containsType(c.Types, "elemental") && !containsType(c.Types, "instant") && !containsType(c.Types, "sorcery")
-}
-
-func controlsNamed(gs *gameengine.GameState, seatIdx int, name string) bool {
-	for _, p := range gs.Seats[seatIdx].Battlefield {
-		if p != nil && p.Card != nil && !p.PhasedOut && p.Card.DisplayName() == name {
-			return true
-		}
-	}
-	return false
-}
-
-// offerEvoke decides between the evoke cost and the full cost: evoke when the
-// full cost is out of reach, or when Ashling turns the sacrifice into a copy.
-func offerEvoke(gs *gameengine.GameState, seatIdx int, c *gameengine.Card, mana int) bool {
-	cost := evokeCost(gs, seatIdx, c)
-	if cost == "" || c.DisplayName() == "Ashling, the Limitless" {
-		return false
-	}
-	if gameengine.ManaStringCMC(cost) > mana || !gameengine.CanSupplyColoredPipsForCost(gs.Seats[seatIdx].Mana, cost) {
-		return false
-	}
-	if blocked, _ := gameengine.SpellCapBlocksCast(gs, seatIdx, c); blocked {
-		return false
-	}
-	if needsTargetCreature(c) && !hasTargetCreature(gs, seatIdx) {
-		return false
-	}
-	full := gameengine.CalculateTotalCost(gs, c, seatIdx)
-	if controlsNamed(gs, seatIdx, "Ashling, the Limitless") && !containsType(c.Types, "legendary") {
-		return full >= 4 || full > mana
-	}
-	return full > mana && keywordManaArg(c, "evoke") != ""
-}
-
-func castEvoked(gs *gameengine.GameState, seatIdx int, c *gameengine.Card) error {
-	cost := evokeCost(gs, seatIdx, c)
-	_, err := gameengine.CastSpellWithCosts(gs, seatIdx, c, nil, &gameengine.AlternativeCost{
-		Kind: gameengine.AltCostKindEvoke, Label: "evoke " + cost, EvokeMana: gameengine.ManaStringCMC(cost),
-	}, nil, true)
-	return err
 }
 
 // tryPlayGraveyardLand plays a land from the graveyard when the hand has none
@@ -245,60 +186,4 @@ func payLandCost(gs *gameengine.GameState, seat *gameengine.Seat, act *gameast.A
 		return true
 	}
 	return act.Cost.Sacrifice == nil && len(act.Cost.Extra) == 0
-}
-
-// crewVehicles crews each Vehicle that can attack with creatures that can't
-// attack themselves, or that are together weaker than the Vehicle.
-func crewVehicles(gs *gameengine.GameState, seatIdx int) {
-	seat := gs.Seats[seatIdx]
-	for _, v := range append([]*gameengine.Permanent(nil), seat.Battlefield...) {
-		if v == nil || !gameengine.IsVehicle(v) || v.IsCreature() || v.Tapped || v.PhasedOut || v.SummoningSick && !v.HasKeyword("haste") {
-			continue
-		}
-		need, ok := gameengine.CrewCost(v.Card)
-		if !ok {
-			continue
-		}
-		var pool []*gameengine.Permanent
-		for _, p := range seat.Battlefield {
-			if p != nil && p != v && p.IsCreature() && !p.Tapped && !p.PhasedOut && p.Power() > 0 {
-				pool = append(pool, p)
-			}
-		}
-		idle := func(p *gameengine.Permanent) bool { return p.SummoningSick && !p.HasKeyword("haste") }
-		sort.SliceStable(pool, func(i, j int) bool {
-			if idle(pool[i]) != idle(pool[j]) {
-				return idle(pool[i])
-			}
-			return pool[i].Power() < pool[j].Power()
-		})
-		var crew []*gameengine.Permanent
-		total, lost := 0, 0
-		for _, p := range pool {
-			if total >= need {
-				break
-			}
-			crew = append(crew, p)
-			total += p.Power()
-			if !idle(p) {
-				lost += p.Power()
-			}
-		}
-		if total >= need && lost < v.Card.BasePower {
-			_ = gameengine.CrewVehicle(gs, seatIdx, v, crew)
-		}
-	}
-}
-
-// runFirstActivation uses the ability a deck plan wants before the main phase
-// spends the mana on spells.
-func runFirstActivation(gs *gameengine.GameState, seatIdx int) bool {
-	h, ok := gs.Seats[seatIdx].Hat.(interface {
-		FirstActivation(*gameengine.GameState, int) *gameengine.Activation
-	})
-	if !ok {
-		return false
-	}
-	a := h.FirstActivation(gs, seatIdx)
-	return a != nil && gameengine.ActivateNow(gs, seatIdx, a.Permanent, a.Ability, gameengine.AbilityManaValue(a.Permanent, a.Ability))
 }

@@ -2,6 +2,9 @@ package gameengine
 
 import "github.com/hexdek/hexdek/internal/gameast"
 
+// cast_now.go — entry points for a Hat or turn driver that wants to cast or
+// activate something at a moment of its own choosing.
+
 // AttackTax is what defendingSeat's Propaganda-style permanents charge per
 // attacker.
 func AttackTax(gs *GameState, defendingSeat int) int { return propagandaTaxFor(gs, defendingSeat) }
@@ -54,3 +57,6 @@ func AbilityManaValue(p *Permanent, ability int) int {
 	}
 	return cmcFromManaCostString(activationManaString(a.Cost.Mana))
 }
+
+// ManaStringCMC is the mana value of a cost string such as "{1}{G}".
+func ManaStringCMC(cost string) int { return cmcFromManaCostString(cost) }

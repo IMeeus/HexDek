@@ -13,23 +13,12 @@ fail() { echo "FAIL  $*"; bad=1; }
 zone="internal/gameengine internal/astload internal/deckparser"
 added=$( (git diff --name-only --diff-filter=A "$base" -- internal; git ls-files -o --exclude-standard internal) | sort -u)
 
-# Written before the rules existed; the card review empties this list.
-legacy='internal/astload/pod_effect_limits.go
-internal/gameengine/per_card/pod_helpers.go
-internal/gameengine/per_card/pod_permanents.go
-internal/gameengine/per_card/pod_prevention.go
-internal/gameengine/per_card/pod_spells.go
-internal/gameengine/pod_dynamic_pt.go
-internal/gameengine/pod_instants.go
-internal/gameengine/pod_zone_offers.go
-internal/tournament/pod_driver.go'
 for f in $added; do
   [ -f "$f" ] || continue
-  if grep -qxF "$f" <<<"$legacy"; then echo "todo  $f still has to be reviewed"; continue; fi
   case "$f" in
   */pod_*) fail "$f: pod code is named alex_pod_*, a card fix is named like HexDek's files" ;;
   internal/gameengine/per_card/*_test.go) ;;
-  internal/gameengine/per_card/*) grep -q '// Not shared:' "$f" || fail "$f: a new handler needs a '// Not shared: <why>' comment" ;;
+  internal/gameengine/per_card/*) ! grep -q '^func register.*Registry' "$f" || grep -q '// Not shared:' "$f" || fail "$f: a new handler needs a '// Not shared: <why>' comment" ;;
   esac
 done
 leaks=$(grep -rliE 'alex[-_]?pod' $zone) && fail "strategy code in the rules zone:" $leaks

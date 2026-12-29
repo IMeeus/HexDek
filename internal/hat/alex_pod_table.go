@@ -2,7 +2,6 @@ package hat
 
 import (
 	"sort"
-	"strings"
 
 	"github.com/hexdek/hexdek/internal/gameengine"
 )
@@ -488,31 +487,4 @@ func (h *YggdrasilHat) tableTarget(gs *pgs, seat int, a *pperm, legal []int) int
 		}
 	}
 	return order[0]
-}
-
-// saveBoardResponse answers an opponent's mass removal with a card that
-// shields the whole board.
-func saveBoardResponse(gs *pgs, seat int, top *gameengine.StackItem) *gameengine.StackItem {
-	if top.Card == nil || top.Controller == seat {
-		return nil
-	}
-	text := gameengine.OracleTextLower(top.Card)
-	destroys := strings.Contains(text, "destroy all") || strings.Contains(text, "destroy each") || strings.Contains(text, "damage to each creature")
-	if !destroys && !strings.Contains(text, "exile all") && !strings.Contains(text, "all creatures get -") && !strings.Contains(text, "each creature gets -") {
-		return nil
-	}
-	if len(podCreatures(gs, seat, nil)) == 0 {
-		return nil
-	}
-	mana := gameengine.AvailableResponseManaEstimate(gs, gs.Seats[seat])
-	for _, c := range gs.Seats[seat].Hand {
-		if c == nil {
-			continue
-		}
-		n := c.DisplayName()
-		if (n == "Clever Concealment" || n == "Ultimate Magic: Holy" && destroys) && gameengine.CanPayColoredCost(mana, c) {
-			return &gameengine.StackItem{Card: c, Controller: seat}
-		}
-	}
-	return nil
 }

@@ -1582,6 +1582,9 @@ func newAttackerBlockProfile(gs *GameState, attacker *Permanent) attackerBlockPr
 		return attackerBlockProfile{}
 	}
 	self := selfCombatRestrictionsOf(gs, attacker)
+	if gs != nil {
+		addEquipmentBlockRestrictions(gs, attacker, &self)
+	}
 	prof := attackerBlockProfile{
 		flying:      keywordActive(gs, attacker, "flying"),
 		unblockable: keywordActive(gs, attacker, "unblockable") || self.cantBeBlocked || restrictedFromBeingBlocked(attacker),
@@ -1618,9 +1621,6 @@ func canBlockProfiled(gs *GameState, prof attackerBlockProfile, attacker, blocke
 		return false
 	}
 	if attacker != nil && blocker.Flags[CantBlockSeatFlag(attacker.Controller)] > 0 {
-		return false
-	}
-	if equipmentStopsBlock(gs, attacker, blocker) {
 		return false
 	}
 	// r179 (#1089 / #1119) — "can't block" restrictions. These flags were

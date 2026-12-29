@@ -10209,6 +10209,9 @@ func (h *YggdrasilHat) ChooseOptionalCost(gs *gameengine.GameState, seatIdx int,
 		}
 		return 0
 	case "prototype", "evoke":
+		if kind == "evoke" && evokeSacrificePays(gs, seatIdx, card, cost) {
+			return max
+		}
 		// CR §718 — prototype trades a smaller body for a cheaper cost. Prefer
 		// the full printed version when affordable (bigger is better); take the
 		// prototype only when mana-constrained (can't afford full, can afford

@@ -8,7 +8,7 @@ import (
 	"github.com/hexdek/hexdek/internal/gameast"
 )
 
-// pod_effect_limits.go restores two things the exporter drops from an
+// effect_limits.go restores two things the exporter drops from an
 // ability although its raw text still says them:
 //   - "card with mana value N or less" on a Reanimate (Sun Titan, General Leo
 //     Cristophe, Phoenix Down returned any card);

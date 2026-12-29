@@ -27,8 +27,8 @@ func massOfMysteriesCombatBegin(gs *gameengine.GameState, perm *gameengine.Perma
 		return
 	}
 	// The best attacker: a legendary one's copies would die to the legend rule.
-	target := podBestCreature(gs, perm.Controller, []int{perm.Controller}, func(p *gameengine.Permanent) bool {
-		return p != perm && podIsType(gs, p, "elemental") && !p.IsLegendary() && !p.Tapped &&
+	target := bestCreatureOf(gs, perm.Controller, []int{perm.Controller}, func(p *gameengine.Permanent) bool {
+		return p != perm && hasCreatureType(gs, p, "elemental") && !p.IsLegendary() && !p.Tapped &&
 			(!p.SummoningSick || gs.HasKeywordOf(p, "haste"))
 	})
 	if target == nil {
